@@ -1,0 +1,7 @@
+{
+  "name": "SAFELine - Student Digital Safety & Reporting Portal",
+  "description": "Secure, encrypted student digital safety portal featuring confidential incident reporting, real-time case tracking, crisis assistance, and seamless SAFELine case management integration.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
+

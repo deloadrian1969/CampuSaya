@@ -1,0 +1,6 @@
+{
+  "summary": "Implementation plan for an immutable, role-restricted Case Audit Trail tracking who viewed or changed any safety case, including evidence views, messages, and before/after field diffs, displayed both per-case and in a global Audit Trail tab with filterable CSV export.",
+  "updatedAt": "2026-11-23T23:59:58.288690709Z",
+  "requestFeedback": true,
+  "userFacing": true
+}
