@@ -107,7 +107,7 @@ export const CheckCaseModal: React.FC<CheckCaseModalProps> = ({
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const MAX_FILE_SIZE = 50 * 1024 * 1024; // 50 MB limit (high-resolution screenshots & photos)
+  const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10 MB per file limit
   const MAX_ATTACHMENTS = 4;
 
   const handleDownloadCaseEvidence = async (file: any, index?: number) => {
@@ -227,7 +227,7 @@ export const CheckCaseModal: React.FC<CheckCaseModalProps> = ({
     }
   };
 
-  // Attachment handler for images and videos with 15MB limit and security scan
+  // Attachment handler for images and videos with 10 MB per-file / 50 MB batch limit and security scan
   const handleAttachFiles = async (e: React.ChangeEvent<HTMLInputElement>) => {
     if (!e.target.files || e.target.files.length === 0) return;
     const files = Array.from(e.target.files);

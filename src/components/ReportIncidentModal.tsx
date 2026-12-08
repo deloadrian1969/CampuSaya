@@ -20,7 +20,7 @@ import {
   ShieldCheck
 } from 'lucide-react';
 import { IncidentCategory, IncidentSeverity, AttachedEvidenceFile, SCHOOL_VIOLENCE_CATEGORIES, formatCategoryLabel } from '../types/safeline';
-import { validateAndScanClientFile } from '../fileSecurity';
+import { validateAndScanClientFile, MAX_BATCH_FILE_BYTES } from '../fileSecurity';
 import { DataPrivacyNotice } from './DataPrivacyNotice';
 import { EmergencySafetyNotice } from './EmergencySafetyNotice';
 
@@ -99,15 +99,25 @@ export const ReportIncidentModal: React.FC<ReportIncidentModalProps> = ({
       setFileSecurityNotice(null);
       setError(null);
 
+      let runningBatchBytes = attachedFiles.reduce(
+        (sum, f) => sum + (f.securityScan?.sizeBytes || 0),
+        0
+      );
+
       for (const file of filesArray) {
         const result = await validateAndScanClientFile(file);
         if (!result.valid || !result.sanitizedFile) {
           setError(result.error || `File ${file.name} failed security validation.`);
           break;
-        } else {
-          setAttachedFiles((prev) => [...prev, result.sanitizedFile!]);
-          setFileSecurityNotice(`File "${result.sanitizedFile.name}" verified: Safe file type, malware scan clean, SHA-256 fingerprint generated.`);
         }
+        const fileBytes = result.sanitizedFile.securityScan?.sizeBytes || file.size;
+        if (runningBatchBytes + fileBytes > MAX_BATCH_FILE_BYTES) {
+          setError('Batch file limit exceeded: Total evidence size cannot exceed 50 MB.');
+          break;
+        }
+        runningBatchBytes += fileBytes;
+        setAttachedFiles((prev) => [...prev, result.sanitizedFile!]);
+        setFileSecurityNotice(`File "${result.sanitizedFile.name}" verified: Safe file type, malware scan clean, SHA-256 fingerprint generated.`);
       }
       setIsScanningFile(false);
       e.target.value = '';
@@ -433,7 +443,7 @@ export const ReportIncidentModal: React.FC<ReportIncidentModalProps> = ({
                       Click to attach screenshots & evidence
                     </span>
                     <span className="text-[10px] text-slate-500 block">
-                      Photos, Screenshots, PDF & Docs (Auto-optimized for instant secure upload)
+                      Photos, Screenshots, PDF & Docs • Max 10 MB per file, 50 MB per batch
                     </span>
                     <span className="text-[9px] text-emerald-700 font-medium inline-flex items-center gap-1 mt-1 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
                       <ShieldCheck className="w-3 h-3 text-emerald-600" />

@@ -2,7 +2,7 @@
  * CampuSaya File Security & Malware Scanning Client Module
  * Provides:
  * - Strict MIME type & file extension validation (whitelist model)
- * - File size boundary enforcement (individual 15MB, batch 50MB)
+ * - File size boundary enforcement (individual 10MB, batch 50MB)
  * - Magic number binary header validation (anti-spoofing)
  * - Client-side heuristic malware & EICAR test signature detection
  * - Client-side SHA-256 cryptographic hashing
@@ -11,8 +11,8 @@
 
 import { AttachedEvidenceFile, FileSecurityReport } from './types/safeline';
 
-export const MAX_SINGLE_FILE_BYTES = 60 * 1024 * 1024; // 60 MB (generous for high-res smartphone photos & evidence)
-export const MAX_BATCH_FILE_BYTES = 50 * 1024 * 1024;  // 50 MB
+export const MAX_SINGLE_FILE_BYTES = 10 * 1024 * 1024; // 10 MB per file
+export const MAX_BATCH_FILE_BYTES = 50 * 1024 * 1024;  // 50 MB per batch
 
 // Permitted file extensions for incident evidence, student screenshots, audio, and documents
 export const ALLOWED_EXTENSIONS = new Set([

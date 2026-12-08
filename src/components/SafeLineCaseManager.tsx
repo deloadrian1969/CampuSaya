@@ -117,6 +117,7 @@ export const isAwaitingReferral = (inc: any): boolean => {
       inc.referredBy && 
       !inc.referredBy.includes('Student') && 
       inc.assignedOfficer && 
+      inc.assignedOfficer !== 'Mental Wellness Professional Office' &&
       inc.assignedOfficer !== 'Mental Health Professional Office' &&
       inc.assignedOfficer !== 'Intake Desk';
     if (!isActuallyReferredToStaff && st !== 'resolved') {
@@ -1501,6 +1502,7 @@ export const SafeLineCaseManager: React.FC<SafeLineCaseManagerProps> = ({
           inc.referredBy && 
           !inc.referredBy.includes('Student') && 
           inc.assignedOfficer && 
+          inc.assignedOfficer !== 'Mental Wellness Professional Office' &&
           inc.assignedOfficer !== 'Mental Health Professional Office' &&
           inc.assignedOfficer !== 'Intake Desk';
 
@@ -2471,7 +2473,7 @@ export const SafeLineCaseManager: React.FC<SafeLineCaseManagerProps> = ({
                       {/* Referral Badge for Post-Submission Workflow */}
                       <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/80 text-[11px]">
                         <div>
-                          {inc.assignedOfficer && inc.assignedOfficer !== 'Mental Health Professional Office' ? (
+                          {inc.assignedOfficer && inc.assignedOfficer !== 'Mental Wellness Professional Office' && inc.assignedOfficer !== 'Mental Health Professional Office' ? (
                             <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md font-semibold text-[10px] ${
                               isCounselor || inc.referredToRole === 'mental_health_professional' || inc.referredToRole === 'guidance_counselor'
                                 ? 'bg-emerald-500/15 border border-emerald-500/30 text-emerald-300'
@@ -2534,7 +2536,7 @@ export const SafeLineCaseManager: React.FC<SafeLineCaseManagerProps> = ({
                           <span>💬 Ask for Help Request</span>
                         </span>
                       )}
-                      {selectedIncident.assignedOfficer && selectedIncident.assignedOfficer !== 'Mental Health Professional Office' ? (
+                      {selectedIncident.assignedOfficer && selectedIncident.assignedOfficer !== 'Mental Wellness Professional Office' && selectedIncident.assignedOfficer !== 'Mental Health Professional Office' ? (
                         <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30 flex items-center gap-1.5">
                           <User className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                           <span>Assigned Staff: <strong className="text-white">{selectedIncident.assignedOfficer}</strong></span>

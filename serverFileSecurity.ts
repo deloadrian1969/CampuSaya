@@ -3,7 +3,7 @@
  * Enforces:
  * - Strict File-type validation (strict MIME & extension whitelisting + binary magic numbers)
  * - Anti-Spoofing & Content-Type matching (no auto-coercion)
- * - File-size validation (15MB individual, 50MB batch, non-zero byte bounds)
+ * - File-size validation (10MB individual, 50MB batch, non-zero byte bounds)
  * - Full-buffer heuristic & signature malware scanning (EICAR, web shells, script injection, SVG/PDF exploits)
  * - Access-control validation (PIN verification for reporters, Bearer RBAC for officers)
  * - Secure storage controls (AES-256-GCM encryption at rest, path traversal neutralization, EXIF stripping)
@@ -11,7 +11,7 @@
 
 import crypto from 'crypto';
 
-export const MAX_SINGLE_FILE_BYTES = 15 * 1024 * 1024; // 15 MB
+export const MAX_SINGLE_FILE_BYTES = 10 * 1024 * 1024; // 10 MB
 export const MAX_BATCH_FILE_BYTES = 50 * 1024 * 1024;  // 50 MB
 
 export const ALLOWED_EXTENSIONS = new Set([

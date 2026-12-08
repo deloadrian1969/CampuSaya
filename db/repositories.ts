@@ -580,7 +580,15 @@ export const incidentsRepo = {
     const targetRes = await query<{ id: string }>(
       `SELECT id FROM incidents
        WHERE is_anonymized = FALSE
-         AND created_at <= NOW() - ($1::int * INTERVAL '1 day')`,
+         AND LOWER(TRIM(status)) = 'resolved'
+         AND COALESCE(
+           CASE
+             WHEN resolution_details->>'resolvedAt' ~ '^\\d{4}-\\d{2}-\\d{2}'
+               THEN (resolution_details->>'resolvedAt')::timestamptz
+             ELSE NULL
+           END,
+           updated_at
+         ) <= NOW() - ($1::int * INTERVAL '1 day')`,
       [retentionDays]
     );
 

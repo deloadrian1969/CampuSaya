@@ -1249,6 +1249,14 @@ function scrubInMemoryIncidentForRetention(inc: StoredIncident, anonymizedAt: st
 
 let retentionPurgeTimerStarted = false;
 
+function isIncidentExpiredForRetention(inc: StoredIncident, cutoffMs: number): boolean {
+  if (inc.isAnonymized) return false;
+  if (String(inc.status || '').toLowerCase().trim() !== 'resolved') return false;
+  const resolvedSource = inc.resolutionDetails?.resolvedAt || inc.updatedAt;
+  const resolvedMs = resolvedSource ? new Date(resolvedSource).getTime() : NaN;
+  return Number.isFinite(resolvedMs) && resolvedMs <= cutoffMs;
+}
+
 async function purgeExpiredSensitiveCaseData(): Promise<{ purgedCount: number; purgedIds: string[] }> {
   const nowIso = new Date().toISOString();
   const cutoffMs = Date.now() - RETENTION_DAYS * 24 * 60 * 60 * 1000;
@@ -1267,8 +1275,7 @@ async function purgeExpiredSensitiveCaseData(): Promise<{ purgedCount: number; p
   let memPurgedCount = 0;
 
   incidents = incidents.map((inc) => {
-    const createdMs = inc.createdAt ? new Date(inc.createdAt).getTime() : NaN;
-    const isExpired = Number.isFinite(createdMs) && createdMs <= cutoffMs;
+    const isExpired = isIncidentExpiredForRetention(inc, cutoffMs);
     if (!inc.isAnonymized && (purgedSet.has(inc.id) || (!isDatabaseConnected() && isExpired))) {
       memPurgedCount++;
       purgedSet.add(inc.id);
@@ -1345,6 +1352,7 @@ function canStaffSeeIncident(authUser: AdminUserRecord, inc: any): boolean {
       inc.referredBy && 
       !inc.referredBy.includes('Student') && 
       inc.assignedOfficer && 
+      inc.assignedOfficer !== 'Mental Wellness Professional Office' &&
       inc.assignedOfficer !== 'Mental Health Professional Office' &&
       inc.assignedOfficer !== 'Intake Desk';
 
@@ -1390,7 +1398,7 @@ function canStaffSeeIncident(authUser: AdminUserRecord, inc: any): boolean {
     return true;
   }
 
-  // 2. Referred to their role category (e.g. Mental Health Professional or Safety Officer queue)
+  // 2. Referred to their role category (e.g. Mental Wellness Professional or Safety Officer queue)
   if (
     inc.referredToRole === callerRole ||
     ((callerRole === 'mental_health_professional' || callerRole === 'guidance_counselor') &&
@@ -3434,7 +3442,7 @@ app.post('/api/incidents', async (req: Request, res: Response) => {
       createdAt: nowIso,
       updatedAt: nowIso,
       isAnonymous: Boolean(isAnonymous),
-      platformOrLocation: platformOrLocation || (isHelpRequest ? 'Mental Health Professional Consultation' : 'Unspecified'),
+      platformOrLocation: platformOrLocation || (isHelpRequest ? 'Mental Wellness Professional Consultation' : 'Unspecified'),
       assignedOfficer: '',
       referredBy: '',
       referredToRole: undefined,
@@ -3442,7 +3450,7 @@ app.post('/api/incidents', async (req: Request, res: Response) => {
       referredAt: undefined,
       isHelpRequest: isHelpRequest,
       triageNotes: isHelpRequest 
-        ? 'Student submitted Ask for Help & Guidance consultation request. Awaiting Intake Staff review to refer to Mental Health Professional.' 
+        ? 'Student submitted Ask for Help & Guidance consultation request. Awaiting Intake Staff review to refer to Mental Wellness Professional.' 
         : 'Step 1 – Submission received. Placed in Initial Intake queue awaiting review and safety assessment.',
       auditLog: [
         {
@@ -3463,7 +3471,7 @@ app.post('/api/incidents', async (req: Request, res: Response) => {
           id: 'msg_' + crypto.randomUUID().slice(0, 6),
           sender: 'system',
           message: isHelpRequest
-            ? 'Confidential help & guidance consultation request securely received by CampuSaya. Case placed in intake queue. Intake Staff will review your request and refer you to a designated Mental Health Professional shortly.'
+            ? 'Confidential help & guidance consultation request securely received by CampuSaya. Case placed in intake queue. Intake Staff will review your request and refer you to a designated Mental Wellness Professional shortly.'
             : 'Step 1 – Submission Recorded: Your report has been securely received and placed in the Initial Intake queue. Authorized Intake Staff will review its category, urgency, and safety assessment before routing it to the appropriate designated authority.',
           timestamp: nowIso,
           encrypted: true,
@@ -4113,7 +4121,7 @@ app.get('/api/case-manager/incidents', requireAuth, async (req: Request, res: Re
     // Workflow enforcement:
     // - Super Admin and Admin see ALL reports
     // - Intake Staff strictly see reports awaiting referral (submitted or unassigned/unreferred)
-    // - Safety Officers and Mental Health Professionals strictly see reports assigned to them OR referred to their role queue
+    // - Safety Officers and Mental Wellness Professionals strictly see reports assigned to them OR referred to their role queue
     let accessibleIncidents = incidents;
     if (['safety_officer', 'mental_health_professional', 'guidance_counselor', 'intake_staff', 'intake_officer', 'intake'].includes(callerRole) || (authUser.department || '').toLowerCase().includes('intake')) {
       accessibleIncidents = incidents.filter((inc) => canStaffSeeIncident(authUser, inc));
@@ -4411,7 +4419,7 @@ app.patch('/api/case-manager/incidents/:id', requireAuth, async (req: Request, r
       // Server-authoritative referredBy: always authenticated user, never client-supplied
       incident.referredBy = authUser.fullName || authUser.username || 'Intake Staff';
       incident.referredAt = referredAt || new Date().toISOString();
-      const roleTitle = referralAuthorityLabel || ((referredToRole === 'mental_health_professional' || referredToRole === 'guidance_counselor') ? 'Mental Health Professional' : 'Safety Officer');
+      const roleTitle = referralAuthorityLabel || ((referredToRole === 'mental_health_professional' || referredToRole === 'guidance_counselor') ? 'Mental Wellness Professional' : 'Safety Officer');
       auditMessage = `📋 Step 4 – Official Case Referral Confirmed: Case reviewed by ${incident.referredBy} (${callerRole.replace('_', ' ').toUpperCase()}) and officially referred to ${roleTitle} "${assignedOfficer}". Full case access granted to assigned personnel.`;
     }
   }
@@ -5074,11 +5082,8 @@ app.get('/api/admin/retention/status', requireAuth, requireRole(['super_admin', 
       totalCases++;
       if (inc.isAnonymized) {
         anonymizedCases++;
-      } else {
-        const createdMs = inc.createdAt ? new Date(inc.createdAt).getTime() : NaN;
-        if (Number.isFinite(createdMs) && createdMs <= cutoffMs) {
-          pendingPurgeCases++;
-        }
+      } else if (isIncidentExpiredForRetention(inc, cutoffMs)) {
+        pendingPurgeCases++;
       }
     }
 
@@ -5123,8 +5128,8 @@ app.post('/api/admin/retention/run-purge', requireAuth, requireRole(['super_admi
       purgedCount: result.purgedCount,
       purgedIds: result.purgedIds,
       message: result.purgedCount > 0
-        ? `Purged sensitive data from ${result.purgedCount} case(s) older than ${RETENTION_DAYS} days; non-sensitive analytics preserved.`
-        : `No active cases older than ${RETENTION_DAYS} days required purging.`,
+        ? `Purged sensitive data from ${result.purgedCount} resolved case(s) older than ${RETENTION_DAYS} days; non-sensitive analytics preserved.`
+        : `No resolved cases older than ${RETENTION_DAYS} days required purging.`,
     });
   } catch (err: any) {
     res.status(500).json({ error: 'Failed to execute retention purge: ' + (err?.message || 'Unknown error') });
